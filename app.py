@@ -35,9 +35,9 @@ except Exception:
 
 # ---------- consulta a la api (con cache) ----------
 @st.cache_data(ttl=3600, show_spinner="Consultando a la NASA...")
-def traer_datos(token, fin):
+def traer_datos(token, fin, dias):
     filas = []
-    inicio = fin - dt.timedelta(days=DIAS - 1)
+    inicio = fin - dt.timedelta(days=dias - 1)
     # se pide de 7 en 7 dias
     while inicio <= fin:
         hasta = min(inicio + dt.timedelta(days=6), fin)
@@ -63,7 +63,7 @@ def traer_datos(token, fin):
 
 
 try:
-    df = traer_datos(TOKEN, dt.date.today())
+    df = traer_datos(TOKEN, dt.date.today(), DIAS)
 except requests.exceptions.RequestException:
     st.error("No me pude conectar con la API de la NASA. Revisa tu internet e intenta más tarde.")
     st.stop()
