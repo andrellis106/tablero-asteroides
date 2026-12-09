@@ -17,10 +17,10 @@ AZUL = "#1C4C9A"
 VARIOS = ["#E69F00", "#56B4E9", "#009E73", "#0072B2"]
 
 URL = "https://api.nasa.gov/neo/rest/v1/feed"
-DIAS = 28  # 4 semanas, la api solo deja pedir 7 dias por consulta
+DIAS = 56  
 
 st.title("Asteroides que pasan cerca de la Tierra")
-st.caption("Datos de la NASA (NeoWs) de las últimas 4 semanas.")
+st.caption("Datos de la NASA (NeoWs) de las últimas 8 semanas.")
 
 
 # ---------- token ----------
@@ -98,6 +98,7 @@ if len(rango) != 2:  # mientras eligen la segunda fecha
     st.stop()
 
 tamanos = st.sidebar.multiselect("Tamaño", grupos, default=grupos)
+tamanos = [g for g in grupos if g in tamanos]  # que siempre salgan en orden de chico a grande
 solo_peligrosos = st.sidebar.checkbox("Solo potencialmente peligrosos")
 
 f = df[(df["fecha"].dt.date >= rango[0]) & (df["fecha"].dt.date <= rango[1])]
@@ -113,9 +114,9 @@ if f.empty:
 # ---------- indicadores ----------
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Asteroides", f"{len(f):,}")
-c2.metric("Diámetro máximo", f"{f['diametro_m'].max():,.0f} m")
-c3.metric("Paso más cercano", f"{f['distancia_mkm'].min():.2f} millones de km")
-c4.metric("Potencialmente peligrosos", f"{f['peligroso'].mean() * 100:.1f} %")
+c2.metric("Más grande", f"{f['diametro_m'].max():,.0f} m")
+c3.metric("Más cercano", f"{f['distancia_mkm'].min():.2f} M km", help="Millones de km")
+c4.metric("Peligrosos", f"{f['peligroso'].mean() * 100:.1f} %")
 
 
 # ---------- graficas ----------
@@ -126,7 +127,7 @@ mediana = f["velocidad_kms"].median()
 rapido = f["velocidad_kms"].max()
 g1 = px.histogram(f, x="velocidad_kms", nbins=30, color_discrete_sequence=[AZUL])
 g1.update_layout(
-    title=f"La mitad pasa a menos de {mediana:.0f} km/s, pero el más rápido llega a {rapido:.0f} km/s",
+    title=f"La mitad pasa a menos de {mediana:.0f} km/s,<br>pero el más rápido llega a {rapido:.0f} km/s",
     xaxis_title="Velocidad relativa (km/s)", yaxis_title="Número de asteroides", bargap=0.05)
 col1.plotly_chart(g1, width="stretch")
 
@@ -136,9 +137,9 @@ conteo.columns = ["tamano", "cantidad"]
 top = conteo.loc[conteo["cantidad"].idxmax(), "tamano"]
 conteo["color"] = conteo["tamano"].apply(lambda t: AZUL if t == top else GRIS)
 g2 = px.bar(conteo, x="tamano", y="cantidad", color="color", color_discrete_map="identity")
-g2.update_layout(title=f"Los más comunes son los de tamaño {top.split(' (')[0].lower()}",
+g2.update_layout(title=f"Los más comunes son<br>los de tamaño {top.split(' (')[0].lower()}",
                  xaxis_title="Tamaño estimado (diámetro)", yaxis_title="Número de asteroides",
-                 showlegend=False)
+                 showlegend=False, xaxis={"categoryorder": "array", "categoryarray": tamanos})
 col2.plotly_chart(g2, width="stretch")
 
 col3, col4 = st.columns(2)
@@ -153,16 +154,17 @@ fuerza = "casi no se relacionan" if abs(r) < 0.3 else "se relacionan"
 g3 = px.scatter(f2, x="diametro_m", y="distancia_mkm", color="tipo", log_x=True,
                 color_discrete_map={"Potencialmente peligroso": AZUL, "No peligroso": GRIS},
                 hover_name="nombre")
-g3.update_layout(title=f"El tamaño y qué tan cerca pasan {fuerza} (r = {r:.2f})",
+g3.update_layout(title=f"El tamaño y qué tan cerca pasan<br>{fuerza} (r = {r:.2f})",
                  xaxis_title="Diámetro estimado (m, escala log)",
-                 yaxis_title="Distancia mínima a la Tierra (millones de km)", legend_title="")
+                 yaxis_title="Distancia mínima (millones de km)", legend_title="",
+                 legend={"orientation": "h", "y": -0.25})
 col3.plotly_chart(g3, width="stretch")
 
 # 4) evolucion: asteroides por dia
 por_dia = f.groupby("fecha").size().reset_index(name="cantidad")
 pico = por_dia.loc[por_dia["cantidad"].idxmax()]
 g4 = px.line(por_dia, x="fecha", y="cantidad", markers=True, color_discrete_sequence=[AZUL])
-g4.update_layout(title=f"El día con más acercamientos fue el {pico['fecha']:%d/%m} con {pico['cantidad']} asteroides",
+g4.update_layout(title=f"El día con más acercamientos fue el {pico['fecha']:%d/%m}<br>con {pico['cantidad']} asteroides",
                  xaxis_title="Fecha de acercamiento", yaxis_title="Asteroides por día")
 col4.plotly_chart(g4, width="stretch")
 

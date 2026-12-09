@@ -1,6 +1,6 @@
 # Asteroides cerca de la Tierra
 
-Tablero en Streamlit con datos de la API NeoWs de la NASA: los asteroides que pasaron cerca de la Tierra en las últimas 4 semanas, con su tamaño, velocidad y distancia.
+Tablero en Streamlit con datos de la API NeoWs de la NASA: los asteroides que pasaron cerca de la Tierra en las últimas 8 semanas, con su tamaño, velocidad y distancia.
 
 ## Cómo correrlo
 
